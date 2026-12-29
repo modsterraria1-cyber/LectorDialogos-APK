@@ -1,0 +1,47 @@
+
+name: Generar APK LectorDialogos
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'LectorDialogos-reparado-v3.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Descomprimir proyecto
+        run: unzip -o LectorDialogos-reparado-v3.zip -d proyecto
+
+      - name: Corregir compatibilidad Java
+        run: |
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' proyecto/LectorDialogos/app/build.gradle.kts
+
+      - name: Compilar APK
+        run: |
+          cd proyecto/LectorDialogos
+          gradle assembleDebug -Pkotlin.jvm.target.validation.mode=warning
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LectorDialogos-APK
+          path: proyecto/LectorDialogos/app/build/outputs/apk/debug/*.apk
+          
